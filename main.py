@@ -10,7 +10,7 @@ import sys
 from fastapi.responses import RedirectResponse
 
 from models import Link
-from schemas import LinkCreate, LinkResponse
+from schemas import LinkCreate, LinkResponse, LinkStats
 from utils import generate_code
 
 logging.basicConfig(level=settings.log_level, 
@@ -54,6 +54,18 @@ def create_link(data: LinkCreate, db: Annotated[Session, Depends(get_db)]):
     logger.error("could not generate a unique code after %d attempts", max_code_attempts)
     raise HTTPException(status_code=500, detail="Could not generate a unique code")
 
+
+@app.get("/links/{code}/stats", response_model=LinkStats)
+def get_link_stats(code: str, db: Annotated[Session, Depends(get_db)]):
+    stmt = select(Link).where(Link.code == code)
+    link = db.scalars(stmt).one_or_none()
+
+    if link is None:
+        raise HTTPException(status_code=404, detail="Link not found")
+
+    return link
+
+
 @app.get("/{code}")
 def redirect_to_url(code: str, db: Annotated[Session, Depends(get_db)]):
     stmt = select(Link).where(Link.code == code)
@@ -70,6 +82,7 @@ def redirect_to_url(code: str, db: Annotated[Session, Depends(get_db)]):
     db.commit()
     logger.info("redirecting code %s", code)
     return RedirectResponse(url= link.original_url, status_code=302)
+
 
 
 
