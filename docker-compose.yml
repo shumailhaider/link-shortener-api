@@ -13,6 +13,17 @@ services:
       timeout: 5s
       retries: 5
 
+  migrate:
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      APP_NAME: link-shortener
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql+psycopg://linkuser:linkpass@db:5432/linkshortner
+    depends_on:
+      db:
+        condition: service_healthy
+
   app:
     build: .
     ports:
@@ -24,6 +35,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
