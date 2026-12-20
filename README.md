@@ -2,6 +2,8 @@
 
 A URL shortener backend built with **FastAPI** and **PostgreSQL**. Send it a long URL and it returns a short code. Visiting the code redirects to the original URL and counts the click.
 
+> 🚧 **Work in progress.** The core API below works and is tested. More features are being added. See the [roadmap](#roadmap).
+
 ## Features
 
 - **Short codes** made of 7 random letters and digits, generated with Python's `secrets` module
@@ -86,8 +88,11 @@ pytest
 
 The tests clear the `links` table before each run, so point `DATABASE_URL` at a separate test database.
 
-## What's next
+## Roadmap
 
-- Dockerfile and docker-compose for one-command setup
-- CI pipeline with GitHub Actions to run the tests on every push
-- Custom short codes and link expiry
+This project is being built in stages, from a local API to a containerised app deployed on AWS with automatic deployments.
+
+- [x] **Stage 1: The app.** FastAPI + PostgreSQL, Alembic migrations, config from environment variables, health check, stdout logging, pytest tests
+- [ ] **Stage 2: Docker.** Dockerfile (multi-stage, under 200 MB), docker-compose running the app and Postgres together with a persistent volume, image published to GitHub Container Registry
+- [ ] **Stage 3: AWS.** Run the container on EC2 with an RDS PostgreSQL database, nginx as a reverse proxy, an S3 feature (CSV import/export of links) using an IAM role instead of hardcoded keys
+- [ ] **Stage 4: CI/CD.** GitHub Actions to run the tests against a Postgres service container on every push, then build, publish and deploy to EC2 automatically on merge to `main`, with a post-deploy health check
