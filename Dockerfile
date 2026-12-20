@@ -13,6 +13,7 @@ RUN pip install -r requirements.txt \
 
 # ---- Stage 2: runtime ----
 FROM python:3.9-slim
+LABEL org.opencontainers.image.source=https://github.com/shumailhaider/link-shortener-api
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
