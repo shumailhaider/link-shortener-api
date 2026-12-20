@@ -5,6 +5,8 @@ services:
       POSTGRES_USER: linkuser
       POSTGRES_PASSWORD: linkpass
       POSTGRES_DB: linkshortner
+    volumes:
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U linkuser -d linkshortner"]
       interval: 5s
@@ -22,3 +24,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+volumes:
+  pgdata:
