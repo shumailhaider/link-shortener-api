@@ -62,7 +62,7 @@ You need Python 3.9+ and PostgreSQL.
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
-   pip install -r requirements.txt
+   pip install -r requirements-dev.txt
    ```
 2. Create a PostgreSQL database, then copy `.env.example` to `.env` and fill it in:
    ```
