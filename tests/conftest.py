@@ -1,8 +1,5 @@
 import pytest
 from fastapi.testclient import TestClient
-from main import app
-import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 from db import sessionlocal

@@ -82,9 +82,3 @@ def redirect_to_url(code: str, db: Annotated[Session, Depends(get_db)]):
     db.commit()
     logger.info("redirecting code %s", code)
     return RedirectResponse(url= link.original_url, status_code=302)
-
-
-
-
-    
-
