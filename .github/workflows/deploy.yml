@@ -79,6 +79,11 @@ jobs:
           docker image prune -af
           EOF
 
+      - name: Smoke test
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: python3 scripts/smoke_check.py "http://$EC2_HOST"
+
       - name: Close port 22 again
         if: always() && steps.open.outcome == 'success'
         env:
