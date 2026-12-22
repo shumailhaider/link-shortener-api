@@ -1,5 +1,8 @@
 # Link Shortener API
 
+[![Tests](https://github.com/shumailhaider/link-shortener-api/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shumailhaider/link-shortener-api/actions/workflows/test.yml)
+[![Deploy](https://github.com/shumailhaider/link-shortener-api/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/shumailhaider/link-shortener-api/actions/workflows/deploy.yml)
+
 A URL shortener backend built with **FastAPI** and **PostgreSQL**. Send it a long URL and it returns a short code. Visiting the code redirects to the original URL and counts the click.
 
 > 🚧 **Work in progress.** The core API below works and is tested. More features are being added. See the [roadmap](#roadmap).
