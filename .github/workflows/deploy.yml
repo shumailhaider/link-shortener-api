@@ -1,0 +1,90 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/shumailhaider/link-shortener-api:${{ github.sha }}
+      SG_ID: sg-064df95d79b0182fa
+      AWS_DEFAULT_REGION: ap-southeast-2
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Build and push the image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Set up SSH
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST_KEY: ${{ secrets.EC2_HOST_KEY }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          printf 'link-shortener %s\n' "$EC2_HOST_KEY" > ~/.ssh/known_hosts
+
+      - name: Open port 22 for this runner
+        id: open
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          RUNNER_IP=$(curl -4 -fsS https://checkip.amazonaws.com)
+          echo "cidr=$RUNNER_IP/32" >> "$GITHUB_OUTPUT"
+          aws ec2 authorize-security-group-ingress \
+            --group-id "$SG_ID" --protocol tcp --port 22 --cidr "$RUNNER_IP/32"
+
+      - name: Deploy on EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o IdentitiesOnly=yes \
+            -o HostKeyAlias=link-shortener \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 \
+            "ubuntu@$EC2_HOST" "IMAGE='$IMAGE' bash -s" <<'EOF'
+          set -euo pipefail
+          docker pull "$IMAGE"
+          docker run --rm --env-file ~/app.env "$IMAGE" alembic upgrade head
+          docker rm -f link-shortener || true
+          docker run -d --name link-shortener --restart unless-stopped \
+            -p 80:8000 --env-file ~/app.env "$IMAGE"
+          docker image prune -af
+          EOF
+
+      - name: Close port 22 again
+        if: always() && steps.open.outcome == 'success'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          CIDR: ${{ steps.open.outputs.cidr }}
+        run: |
+          aws ec2 revoke-security-group-ingress \
+            --group-id "$SG_ID" --protocol tcp --port 22 --cidr "$CIDR"
